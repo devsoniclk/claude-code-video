@@ -13,7 +13,7 @@ export const CinematicTrailer: React.FC = () => {
       <Background />
 
       {/* Scene 1: The Hook (Frames 0 - 80) */}
-      <Sequence from={0} durationInFrames={80}>
+      <Sequence durationInFrames={80}>
         <Scene1Hook />
       </Sequence>
 
