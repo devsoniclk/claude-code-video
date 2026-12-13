@@ -59,8 +59,10 @@ Natural Language Prompt / Storyboard
 
 ## 🚀 Quickstart
 
-### 1. Install Dependencies
+### 1. Get the code and install dependencies
 ```bash
+git clone https://github.com/devsoniclk/claude-code-video.git
+cd claude-code-video
 npm install
 ```
 
