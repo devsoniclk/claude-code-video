@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Settings } from "lucide-react";
 import { useEffect, useState } from "react";
+import { MAX_DURATION_IN_FRAMES, MAX_FPS } from "../../../types/constants";
 
 interface SettingsModalProps {
   durationInFrames: number;
@@ -41,7 +42,7 @@ export function SettingsModal({
     if (isNaN(parsed) || parsed < 1) {
       setLocalDuration(String(durationInFrames));
     } else {
-      const clamped = Math.min(1000, Math.max(1, parsed));
+      const clamped = Math.min(MAX_DURATION_IN_FRAMES, Math.max(1, parsed));
       setLocalDuration(String(clamped));
       onDurationChange(clamped);
     }
@@ -52,7 +53,7 @@ export function SettingsModal({
     if (isNaN(parsed) || parsed < 1) {
       setLocalFps(String(fps));
     } else {
-      const clamped = Math.min(60, Math.max(1, parsed));
+      const clamped = Math.min(MAX_FPS, Math.max(1, parsed));
       setLocalFps(String(clamped));
       onFpsChange(clamped);
     }
@@ -88,7 +89,7 @@ export function SettingsModal({
                   id="duration"
                   type="number"
                   min={1}
-                  max={1000}
+                  max={MAX_DURATION_IN_FRAMES}
                   value={localDuration}
                   onChange={(e) => setLocalDuration(e.target.value)}
                   onBlur={handleDurationBlur}
@@ -103,7 +104,7 @@ export function SettingsModal({
                   id="fps"
                   type="number"
                   min={1}
-                  max={60}
+                  max={MAX_FPS}
                   value={localFps}
                   onChange={(e) => setLocalFps(e.target.value)}
                   onBlur={handleFpsBlur}
