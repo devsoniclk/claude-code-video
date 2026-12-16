@@ -1,3 +1,4 @@
+import { applyEdits, type EditOperation } from "@/helpers/apply-edits";
 import {
   getCombinedSkillContent,
   SKILL_DETECTION_PROMPT,
@@ -178,77 +179,6 @@ const FollowUpResponseSchema = z.object({
       "Required when type is 'full': the complete replacement code starting with imports",
     ),
 });
-
-type EditOperation = {
-  description: string;
-  old_string: string;
-  new_string: string;
-  lineNumber?: number;
-};
-
-// Calculate line number where a string occurs in code
-function getLineNumber(code: string, searchString: string): number {
-  const index = code.indexOf(searchString);
-  if (index === -1) return -1;
-  return code.substring(0, index).split("\n").length;
-}
-
-// Apply edit operations to code and enrich with line numbers
-function applyEdits(
-  code: string,
-  edits: EditOperation[],
-): {
-  success: boolean;
-  result: string;
-  error?: string;
-  enrichedEdits?: EditOperation[];
-  failedEdit?: EditOperation;
-} {
-  let result = code;
-  const enrichedEdits: EditOperation[] = [];
-
-  for (let i = 0; i < edits.length; i++) {
-    const edit = edits[i];
-    const { old_string, new_string, description } = edit;
-
-    // Check if the old_string exists
-    if (!result.includes(old_string)) {
-      return {
-        success: false,
-        result: code,
-        error: `Edit ${i + 1} failed: Could not find the specified text`,
-        failedEdit: edit,
-      };
-    }
-
-    // Check for multiple matches (ambiguous)
-    const matches = result.split(old_string).length - 1;
-    if (matches > 1) {
-      return {
-        success: false,
-        result: code,
-        error: `Edit ${i + 1} failed: Found ${matches} matches. The edit target is ambiguous.`,
-        failedEdit: edit,
-      };
-    }
-
-    // Get line number before applying edit
-    const lineNumber = getLineNumber(result, old_string);
-
-    // Apply the edit
-    result = result.replace(old_string, new_string);
-
-    // Store enriched edit with line number
-    enrichedEdits.push({
-      description,
-      old_string,
-      new_string,
-      lineNumber,
-    });
-  }
-
-  return { success: true, result, enrichedEdits };
-}
 
 interface ConversationContextMessage {
   role: "user" | "assistant";
