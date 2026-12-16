@@ -4,6 +4,7 @@ import {
   SKILL_NAMES,
   type SkillName,
 } from "@/skills";
+import { MODELS } from "@/types/generation";
 import { createOpenAI } from "@ai-sdk/openai";
 import { generateObject, streamText } from "ai";
 import { z } from "zod";
@@ -294,10 +295,36 @@ interface GenerateResponse {
   };
 }
 
+// The route spends the deployer's OpenAI key, so only the models the UI
+// offers (and the default) may be requested; any other model name, such as a
+// far more expensive one, is refused.
+const DEFAULT_MODEL = "gpt-5.2";
+const ALLOWED_MODELS = new Set<string>([
+  DEFAULT_MODEL,
+  ...MODELS.map((m) => m.id),
+]);
+
+function badRequest(error: string): Response {
+  return new Response(JSON.stringify({ error, type: "validation" }), {
+    status: 400,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 export async function POST(req: Request) {
+  let body: GenerateRequest;
+  try {
+    body = await req.json();
+  } catch {
+    return badRequest("The request body must be JSON.");
+  }
+  if (!body || typeof body !== "object") {
+    return badRequest("The request body must be a JSON object.");
+  }
+
   const {
     prompt,
-    model = "gpt-5.2",
+    model = DEFAULT_MODEL,
     currentCode,
     conversationHistory = [],
     isFollowUp = false,
@@ -305,7 +332,14 @@ export async function POST(req: Request) {
     errorCorrection,
     previouslyUsedSkills = [],
     frameImages,
-  }: GenerateRequest = await req.json();
+  } = body;
+
+  if (typeof prompt !== "string" || prompt.trim() === "") {
+    return badRequest("Describe the animation you want in the prompt.");
+  }
+  if (typeof model !== "string" || !ALLOWED_MODELS.has(model)) {
+    return badRequest("That model is not available.");
+  }
 
   const apiKey = process.env.OPENAI_API_KEY;
 
