@@ -25,7 +25,8 @@ export const POST = executeApi<ProgressResponse, typeof ProgressRequest>(
     if (renderProgress.fatalErrorEncountered) {
       return {
         type: "error",
-        message: renderProgress.errors[0].message,
+        message:
+          renderProgress.errors[0]?.message ?? "The render failed.",
       };
     }
 

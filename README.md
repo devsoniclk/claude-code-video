@@ -83,6 +83,8 @@ npm run dev
 ```
 Open [http://localhost:3000](http://localhost:3000) to type natural language prompts and watch the engine compile code into animated video previews in real time.
 
+The generate route spends your `OPENAI_API_KEY`, so it checks every request before calling the model: prompts, code and history are size limited, at most four images are accepted, and images must be inline PNG, JPEG, WebP or GIF data URLs (plain URLs are refused so the server never fetches an address a caller chose). The limits live in `src/helpers/generate-request.ts`. The render progress route only looks up Remotion's own `remotionlambda-` buckets.
+
 ---
 
 ## 📂 Project Architecture
