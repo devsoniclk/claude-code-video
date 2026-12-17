@@ -1,4 +1,5 @@
 import { applyEdits, type EditOperation } from "@/helpers/apply-edits";
+import { parseGenerateRequest } from "@/helpers/generate-request";
 import {
   getCombinedSkillContent,
   SKILL_DETECTION_PROMPT,
@@ -181,39 +182,6 @@ const FollowUpResponseSchema = z.object({
     ),
 });
 
-interface ConversationContextMessage {
-  role: "user" | "assistant";
-  content: string;
-  /** For user messages, attached images as base64 data URLs */
-  attachedImages?: string[];
-}
-
-interface ErrorCorrectionContext {
-  error: string;
-  attemptNumber: number;
-  maxAttempts: number;
-  failedEdit?: {
-    description: string;
-    old_string: string;
-    new_string: string;
-  };
-}
-
-interface GenerateRequest {
-  prompt: string;
-  model?: string;
-  currentCode?: string;
-  conversationHistory?: ConversationContextMessage[];
-  isFollowUp?: boolean;
-  hasManualEdits?: boolean;
-  /** Error correction context for self-healing loops */
-  errorCorrection?: ErrorCorrectionContext;
-  /** Skills already used in this conversation (to avoid redundant skill content) */
-  previouslyUsedSkills?: string[];
-  /** Base64 image data URLs for visual context */
-  frameImages?: string[];
-}
-
 interface GenerateResponse {
   code: string;
   summary: string;
@@ -242,32 +210,30 @@ function badRequest(error: string): Response {
 }
 
 export async function POST(req: Request) {
-  let body: GenerateRequest;
+  let raw: unknown;
   try {
-    body = await req.json();
+    raw = await req.json();
   } catch {
     return badRequest("The request body must be JSON.");
   }
-  if (!body || typeof body !== "object") {
-    return badRequest("The request body must be a JSON object.");
+  const parsed = parseGenerateRequest(raw, DEFAULT_MODEL);
+  if (!parsed.ok) {
+    return badRequest(parsed.error);
   }
 
   const {
     prompt,
-    model = DEFAULT_MODEL,
+    model,
     currentCode,
-    conversationHistory = [],
-    isFollowUp = false,
-    hasManualEdits = false,
+    conversationHistory,
+    isFollowUp,
+    hasManualEdits,
     errorCorrection,
-    previouslyUsedSkills = [],
+    previouslyUsedSkills,
     frameImages,
-  } = body;
+  } = parsed.value;
 
-  if (typeof prompt !== "string" || prompt.trim() === "") {
-    return badRequest("Describe the animation you want in the prompt.");
-  }
-  if (typeof model !== "string" || !ALLOWED_MODELS.has(model)) {
+  if (!ALLOWED_MODELS.has(model)) {
     return badRequest("That model is not available.");
   }
 
