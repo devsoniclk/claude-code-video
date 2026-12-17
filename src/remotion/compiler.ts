@@ -23,57 +23,11 @@ import {
   useVideoConfig,
 } from "remotion";
 import * as THREE from "three";
+import { extractComponentBody } from "./extract-component-body";
 
 export interface CompilationResult {
   Component: React.ComponentType | null;
   error: string | null;
-}
-
-// Strip imports and extract component body from LLM-generated code
-// Safety layer in case LLM includes full ES6 syntax despite instructions
-function extractComponentBody(code: string): string {
-  // Strip all import statements (handles multi-line imports with newlines in braces)
-  let cleaned = code;
-
-  // Remove type imports: import type { ... } from "...";
-  cleaned = cleaned.replace(
-    /import\s+type\s*\{[\s\S]*?\}\s*from\s*["'][^"']+["'];?/g,
-    "",
-  );
-  // Remove combined default + named imports: import X, { ... } from "...";
-  cleaned = cleaned.replace(
-    /import\s+\w+\s*,\s*\{[\s\S]*?\}\s*from\s*["'][^"']+["'];?/g,
-    "",
-  );
-  // Remove multi-line named imports: import { ... } from "...";
-  cleaned = cleaned.replace(
-    /import\s*\{[\s\S]*?\}\s*from\s*["'][^"']+["'];?/g,
-    "",
-  );
-  // Remove namespace imports: import * as X from "...";
-  cleaned = cleaned.replace(
-    /import\s+\*\s+as\s+\w+\s+from\s*["'][^"']+["'];?/g,
-    "",
-  );
-  // Remove default imports: import X from "...";
-  cleaned = cleaned.replace(/import\s+\w+\s+from\s*["'][^"']+["'];?/g, "");
-  // Remove side-effect imports: import "...";
-  cleaned = cleaned.replace(/import\s*["'][^"']+["'];?/g, "");
-
-  cleaned = cleaned.trim();
-
-  // Extract body from "export const MyAnimation = () => { ... };"
-  const match = cleaned.match(
-    /^([\s\S]*?)export\s+const\s+\w+\s*=\s*\(\s*\)\s*=>\s*\{([\s\S]*)\};?\s*$/,
-  );
-
-  if (match) {
-    const helpers = match[1].trim();
-    const body = match[2].trim();
-    return helpers ? `${helpers}\n\n${body}` : body;
-  }
-
-  return cleaned;
 }
 
 // Standalone compile function for use outside React components
