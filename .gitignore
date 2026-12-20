@@ -38,3 +38,5 @@ next-env.d.ts
 # out/ (custom tracked above)
 .env
 build
+# Next.js build output
+.next/
